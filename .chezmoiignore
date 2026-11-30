@@ -20,6 +20,7 @@ patches
 {{- if not (has "caelestia" $tags) }}
 .config/caelestia
 .config/foot
+.config/plasma-workspace/env/unset-hyprland-qt.sh
 {{- end }}
 
 {{- /* T3 Code menu entry only where its AppImage is. */}}
