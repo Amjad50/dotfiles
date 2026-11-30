@@ -1,0 +1,40 @@
+{{- $tags := concat (list "default") (dig "tags" list (dig "machines" .chezmoi.hostname dict .)) | uniq -}}
+{{- if and (eq .chezmoi.os "linux") (has "personal" $tags) -}}
+#!/usr/bin/env bash
+set -euo pipefail
+
+IMLA_BIN="$HOME/.local/bin/imla"
+UNIT_FILE="$HOME/.config/systemd/user/imla.service"
+CONFIG_FILE="$HOME/.config/imla/config.toml"
+
+if [[ ! -x "$IMLA_BIN" ]]; then
+  exit 0
+fi
+
+# Skip if there is no active systemd user session (e.g. chroot / container).
+if ! systemctl --user show-environment &>/dev/null; then
+  exit 0
+fi
+
+needs_install=0
+if [[ ! -f "$UNIT_FILE" ]] \
+  || ! systemctl --user is-enabled imla.service &>/dev/null \
+  || ! systemctl --user is-active imla.service &>/dev/null; then
+  needs_install=1
+else
+  pid="$(systemctl --user show -p MainPID --value imla.service 2>/dev/null || echo 0)"
+  if [[ "$pid" -gt 0 ]]; then
+    # Restart if the binary was replaced on disk or config.toml is newer than the daemon.
+    exe="$(readlink "/proc/$pid/exe" 2>/dev/null || true)"
+    if [[ "$exe" == *" (deleted)" ]] || [[ "$exe" != "$IMLA_BIN" ]]; then
+      needs_install=1
+    elif [[ -f "$CONFIG_FILE" && "$CONFIG_FILE" -nt "/proc/$pid" ]]; then
+      needs_install=1
+    fi
+  fi
+fi
+
+if [[ "$needs_install" -eq 1 ]]; then
+  "$IMLA_BIN" install
+fi
+{{- end }}

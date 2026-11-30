@@ -1,0 +1,27 @@
+# imla configuration. Every key is optional.
+
+[hotkeys]
+dictate = "F9"         # tap to start/stop, hold to talk
+next_language = "F8"
+
+[languages]
+list = ["auto", "en", "ar"]
+
+[segmentation]
+pause = "1s"           # silence that ends a part (and sends it)
+max_part = "3m"
+
+[transcription]
+providers = ["groq"]   # tried in order
+
+[provider.groq]
+model = "whisper-large-v3-turbo"
+api_key = { file = "~/.config/imla/groq.key" }
+
+[output]
+paste = "shift+insert" # or "ctrl+v", or "none" to only copy
+restore_clipboard = true
+
+[history]
+keep_days = 30
+max_size = "2GB"

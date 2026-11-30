@@ -1,0 +1,9 @@
+{{- $tags := concat (list "default") (dig "tags" list (dig "machines" .chezmoi.hostname dict .)) | uniq -}}
+{{- if and (eq .chezmoi.os "linux") (has "personal" $tags) -}}
+{{- $arch := eq .chezmoi.arch "arm64" | ternary "aarch64" "x86_64" }}
+[".local/bin/imla"]
+    type = "file"
+    url = "https://github.com/Amjad50/imla/releases/latest/download/imla-linux-{{ $arch }}"
+    executable = true
+    refreshPeriod = "168h"
+{{- end }}
