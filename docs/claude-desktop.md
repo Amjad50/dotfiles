@@ -27,7 +27,7 @@ update timer is installed. Existing sessions should be closed and reopened
 after an update.
 
 The verification chain is the fingerprint Anthropic publishes in its Linux
-documentation → signed, unexpired `InRelease` → SHA256 of the package index →
+documentation → detached-signed, unexpired `Release` → SHA256 of the package index →
 SHA256 and size of the `.deb`. Both the primary key fingerprint and the actual
 signature signer are checked. Older versions are not installed over newer ones.
 

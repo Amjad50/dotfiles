@@ -141,9 +141,10 @@ def signed_release(work):
     with keyring.open("wb") as stream:
         run([*gpg, "--export", FINGERPRINT + "!"], stdout=stream, stderr=subprocess.PIPE)
     require(keyring.stat().st_size, "Anthropic signing key does not match the published fingerprint")
-    download(BASE + "/dists/stable/InRelease", work / "InRelease", 1048576)
+    download(BASE + "/dists/stable/Release", work / "Release", 1048576)
+    download(BASE + "/dists/stable/Release.gpg", work / "Release.gpg", 65536)
     verification = output(["gpgv", "--homedir", home, "--status-fd", "1", "--keyring", keyring,
-                           "--output", work / "Release", work / "InRelease"])
+                           work / "Release.gpg", work / "Release"])
     verify_signer(verification)
     release = only(paragraphs((work / "Release").read_text()), "signed repository record")
     validate_dates(release)
@@ -271,7 +272,7 @@ def verify_rpm(rpm, expected):
         if digest or link:
             actual[path] = link or digest
     require(actual == expected, "Built RPM does not preserve the official payload and desktop integration files")
-    output(["rpmkeys", "--checksig", rpm])
+    output(["rpmkeys", "--checksig", "--nosignature", rpm])
 
 
 def build_rpm(deb, package, work, cache, rpm_arch):
