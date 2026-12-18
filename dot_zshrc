@@ -375,6 +375,22 @@ nixdev() {
   echo "   Re-run \`nixdev\` after editing flake.nix/flake.lock"
 }
 
+infisical() {
+  local app="https://infisical.amsh.dev" token exp
+  # On the tailnet, split DNS reaches home directly with no Access redirect.
+  case "$(curl -s -o /dev/null -w '%{redirect_url}' --max-time 5 "$app")" in
+    *cloudflareaccess.com*) ;;
+    *) command infisical "$@"; return ;;
+  esac
+  token="$(cloudflared access token -app="$app" 2>/dev/null || true)"
+  exp="$(printf '%s' "$token" | cut -d. -f2 | tr '_-' '/+' | awk '{while(length%4)$0=$0"=";print}' | base64 -d 2>/dev/null | sed -n 's/.*"exp":[[:space:]]*\([0-9]*\).*/\1/p')"
+  if [ -z "$exp" ] || [ "$(date +%s)" -ge "$exp" ]; then
+    cloudflared access login "$app" >/dev/null
+    token="$(cloudflared access token -app="$app")"
+  fi
+  INFISICAL_CUSTOM_HEADERS="cf-access-token=$token" command infisical "$@"
+}
+
 # ============================================================================
 # END OF ZSH CONFIGURATION
 # ============================================================================
