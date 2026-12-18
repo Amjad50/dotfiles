@@ -20,7 +20,7 @@ api_key = { file = "~/.config/imla/groq.key" }
 
 [output]
 paste = "shift+insert" # or "ctrl+v", or "none" to only copy
-restore_clipboard = true
+restore_clipboard = false
 
 [history]
 keep_days = 30
