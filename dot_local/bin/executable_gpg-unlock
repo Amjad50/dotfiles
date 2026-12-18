@@ -1,0 +1,93 @@
+#!/usr/bin/env bash
+# Unlock every GPG secret key once: seeds gpg-agent's cache so signing never
+# needs pinentry. Lasts until gpg-agent restarts (reboot) or max-cache-ttl.
+set -uo pipefail
+
+PRESET="$(gpgconf --list-dirs libexecdir)/gpg-preset-passphrase"
+
+# One line per primary key: "<fingerprint> <grip,grip,...> |<first uid>"
+list_keys() {
+  gpg -K --with-colons --with-keygrip | awk -F: '
+    $1 == "sec" { if (f) print f, g, "|" u; f = ""; g = ""; u = ""; primary = 1; next }
+    $1 == "ssb" { primary = 0; next }
+    $1 == "fpr" && primary && f == "" { f = $10; next }
+    $1 == "grp" { g = g (g ? "," : "") $10; next }
+    $1 == "uid" && u == "" { u = $10 }
+    END { if (f) print f, g, "|" u }'
+}
+
+preset_grips() { # <pass> <grip>...
+  local pass=$1 grip
+  shift
+  for grip in "$@"; do
+    printf '%s' "$pass" | "$PRESET" --preset "$grip" 2>/dev/null || return $?
+  done
+}
+
+forget_grips() {
+  local grip
+  for grip in "$@"; do "$PRESET" --forget "$grip" >/dev/null 2>&1; done
+}
+
+can_sign() {
+  echo | gpg --batch --no-tty --pinentry-mode error --local-user "$1" --clearsign >/dev/null 2>&1
+}
+
+gpg-connect-agent /bye >/dev/null 2>&1
+
+# An agent started before allow-preset-passphrase was configured refuses presets
+# (exit 2); restart it so the config, including the cache TTLs, is loaded.
+if ! printf x | "$PRESET" --preset gpg-unlock-probe 2>/dev/null; then
+  echo "Restarting gpg-agent to load its config..."
+  gpgconf --kill gpg-agent
+  gpg-connect-agent /bye >/dev/null 2>&1
+fi
+
+mapfile -t keys < <(list_keys)
+if ((${#keys[@]} == 0)); then
+  echo "No secret keys found." >&2
+  exit 1
+fi
+
+pass=""
+failed=0
+for line in "${keys[@]}"; do
+  read -r fpr grips uid <<<"$line"
+  uid=${uid#|}
+  IFS=, read -ra grip_list <<<"$grips"
+
+  if can_sign "$fpr"; then
+    echo "✓ already unlocked: $uid"
+    continue
+  fi
+
+  unlocked=0
+  for _ in 1 2 3; do
+    reused=1
+    if [[ -z $pass ]]; then
+      read -rsp "Passphrase for $uid: " pass
+      echo
+      reused=0
+    fi
+
+    if ! preset_grips "$pass" "${grip_list[@]}"; then
+      echo "✗ gpg-preset-passphrase failed" >&2
+      exit 1
+    fi
+
+    if can_sign "$fpr"; then
+      echo "✓ unlocked: $uid"
+      unlocked=1
+      break
+    fi
+
+    forget_grips "${grip_list[@]}"
+    ((reused)) || echo "✗ wrong passphrase"
+    pass=""
+  done
+
+  ((unlocked)) || { echo "✗ gave up on: $uid"; failed=1; }
+done
+
+pass=""
+exit "$failed"
