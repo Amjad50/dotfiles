@@ -8,14 +8,18 @@ next_language = "F8"
 list = ["auto", "en", "ar"]
 
 [segmentation]
-pause = "1s"           # silence that ends a part (and sends it)
-max_part = "3m"
+# Every part is one request, and Groq's free tier allows 100 a day per model, so
+# don't cut at pauses: a dictation is sent whole when it stops. Only a recording
+# over 10 minutes is split (about 10-15 MB of FLAC, under Groq's 25 MB limit).
+pause = "10m"          # silence that ends a part (and sends it)
+max_part = "10m"
 
 [transcription]
 providers = ["groq"]   # tried in order
 
 [provider.groq]
-model = "whisper-large-v3-turbo"
+# Tried in order; on Groq's free tier each model has its own 100 requests a day.
+model = ["whisper-large-v3-turbo", "whisper-large-v3"]
 api_key = { file = "~/.config/imla/groq.key" }
 
 [output]
