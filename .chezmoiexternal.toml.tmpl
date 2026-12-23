@@ -2,10 +2,10 @@
 {{- if and (eq .chezmoi.os "linux") (has "personal" $tags) -}}
 {{- $arch := eq .chezmoi.arch "arm64" | ternary "aarch64" "x86_64" }}
 {{- /* Pinned: bump the tag and both hashes (from the release's SHA256SUMS) together. */}}
-{{- $imla := "v0.1.6" }}
+{{- $imla := "v0.1.8" }}
 {{- $imlaSha256 := dict
-      "x86_64" "5a7e648cbcbebcb4a23d1d788bcfbc716ceb1fd821bdb2d1c4e65f8f3c1306a2"
-      "aarch64" "a540fb543c5115261df40bdde6fa3e189ec0f76f230b221b49b29c79c6c73409" }}
+      "x86_64" "d7f95c742d3d1d53823b730fe3bddda96a6cf0527d128e0d688a76b9ada9f5e3"
+      "aarch64" "456c72bfd97fd94f9562b2e7490a3e5ce22f958a68e8fc4b76aadab299ffeda5" }}
 [".local/bin/imla"]
     type = "file"
     url = "https://github.com/Amjad50/imla/releases/download/{{ $imla }}/imla-linux-{{ $arch }}"

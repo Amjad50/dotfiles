@@ -15,7 +15,12 @@ pause = "10m"          # silence that ends a part (and sends it)
 max_part = "10m"
 
 [transcription]
-providers = ["groq"]   # tried in order
+providers = ["azure", "groq"] # tried in order
+
+[provider.azure]
+base_url = "https://southeastasia.api.cognitive.microsoft.com"
+model = "MAI-Transcribe-2.5"
+api_key = { file = "~/.config/imla/azure.key" }
 
 [provider.groq]
 # Tried in order; on Groq's free tier each model has its own 100 requests a day.
