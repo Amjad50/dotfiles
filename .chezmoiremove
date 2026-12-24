@@ -2,3 +2,14 @@
 .config/nvim/lua/core/minuet_*.lua
 .config/nvim/lua/plugins/ai.lua
 .config/pipewire/filter-chain.conf.d/clean-mic.conf
+
+# whisrs, replaced by imla. Its launcher also takes F9 from imla.
+.config/systemd/user/graphical-session.target.wants/whisrs.service
+.config/systemd/user/whisrs.service
+.config/whisrs
+.local/bin/whisrs
+.local/bin/whisrs-kbd
+.local/bin/whisrsd
+.local/share/applications/net.local.whisrs-kbd.desktop
+.local/share/man/man1/whisrs.1
+.local/share/man/man1/whisrsd.1

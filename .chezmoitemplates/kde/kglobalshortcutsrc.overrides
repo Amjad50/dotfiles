@@ -10,6 +10,10 @@ Switch to Next Keyboard Layout=Alt+Shift
 [com.anthropic.Claude]
 ACC65812014EC2673F05D5D1DAF1CA10-Ctrl+Alt+Space=none
 
+[io.github.amjad50.imla]
+dictate=F9
+next-language=F8
+
 [juk]
 back=none
 forward=none
